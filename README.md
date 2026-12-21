@@ -11,7 +11,7 @@ Built with React Router (SPA mode), shadcn/ui, and TanStack Query.
 
 ## Requirements on the Iris side
 
-1. **Whitelist API**: needs `GET /whitelists` and `POST /whitelists/revoke` (Iris branch `feat/whitelist-read-revoke`). On an older Iris, the photo list and tag editing still work, but the whitelist features are turned off.
+1. **Iris version**: v4.2.0 or later, for the whitelist API (`GET /whitelists`, `POST /whitelists/revoke`). On an older Iris, the photo list and tag editing still work, but the whitelist features are turned off. Downloading the original / RAW files needs `GET /photos/{photo_id}/files/{file_name}`, which is on Iris' `main` but not in a release yet.
 2. **CORS**: add this console's origin to Iris' config:
    ```toml
    [ingest]
