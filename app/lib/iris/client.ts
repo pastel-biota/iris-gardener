@@ -166,6 +166,25 @@ export class IrisClient {
     return result.photo;
   }
 
+  /**
+   * Asks Iris to generate the photo's missing images (the `[image.sizes]` it has no entry for).
+   * Iris only queues the jobs and answers right away; poll `getPhoto` to see the result.
+   * Images that are listed in the metadata are skipped even if their file is gone.
+   */
+  async reprocessPhoto(photoId: string) {
+    const response = await this.raw("PUT", `/photos/${encodeURIComponent(photoId)}/images`);
+    // 201 = queued; Iris' docs also mention 204 (nothing to do), which has no body.
+    if (response.ok) return;
+    let reason = `Failed to request reprocessing (HTTP ${response.status})`;
+    try {
+      const envelope = (await response.json()) as IrisEnvelope<unknown>;
+      if (envelope.status === "error") reason = envelope.reason;
+    } catch {
+      // Not JSON: keep the status-based message.
+    }
+    throw new IrisError(response.status, reason);
+  }
+
   /** Fetches an image binary with the session attached (an <img src> can't send the bearer token). */
   async getImageBlob(photoId: string, imageId: string, signal?: AbortSignal) {
     const response = await this.raw(

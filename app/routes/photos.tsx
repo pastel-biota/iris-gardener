@@ -2,6 +2,7 @@ import {
   CircleAlertIcon,
   DownloadIcon,
   LayoutGridIcon,
+  RefreshCwIcon,
   ListIcon,
   Loader2Icon,
   ShieldIcon,
@@ -29,9 +30,10 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { IrisError } from "~/lib/iris/client";
-import type { TagIdent } from "~/lib/iris/types";
+import type { Photo, TagIdent } from "~/lib/iris/types";
 import { errorMessage } from "~/lib/pool";
 import { usePhotos, useWhitelistIndex } from "~/lib/queries";
+import { imageCatalog, useReprocess } from "~/lib/reprocess";
 import { cn } from "~/lib/utils";
 
 type View = "list" | "grid";
@@ -84,6 +86,13 @@ export default function PhotosPage() {
     [photosQuery.data],
   );
   const total = photosQuery.data?.pages[0]?.total_count ?? 0;
+  // Which images every photo should have, inferred from the loaded ones (Iris doesn't say).
+  const catalog = useMemo(() => imageCatalog(loaded), [loaded]);
+  const { pending: reprocessing, reprocess } = useReprocess();
+  const onReprocess = useCallback(
+    (photo: Photo) => void reprocess([photo], catalog),
+    [reprocess, catalog],
+  );
   const visible = useMemo(
     () =>
       whitelistFilter.kind === "all"
@@ -356,6 +365,16 @@ export default function PhotosPage() {
                 {selectedPhotos.length === 1 && selectedPhotos[0] && (
                   <RelatedFileMenu key={selectedPhotos[0].id} photo={selectedPhotos[0]} />
                 )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void reprocess(selectedPhotos, catalog)}
+                  disabled={selectedPhotos.every((photo) => reprocessing.has(photo.id))}
+                  title="Ask Iris to generate the images missing from the selected photos"
+                >
+                  <RefreshCwIcon />
+                  Reprocess
+                </Button>
                 <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                   <XIcon />
                   <span className="hidden sm:inline">Clear</span>
@@ -401,6 +420,9 @@ export default function PhotosPage() {
         photos={visible}
         selected={selected}
         whitelistIndex={whitelistAvailable ? whitelist.index : undefined}
+        imageCatalog={catalog}
+        reprocessing={reprocessing}
+        onReprocess={onReprocess}
         onToggle={onToggle}
       />
 
