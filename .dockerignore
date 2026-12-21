@@ -1,0 +1,11 @@
+# Allowlist: only what `pnpm build` needs goes into the build context.
+*
+!package.json
+!pnpm-lock.yaml
+!tsconfig.json
+!react-router.config.ts
+!vite.config.ts
+!components.json
+!app/
+!public/
+!docker/

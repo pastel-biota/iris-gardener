@@ -1,5 +1,5 @@
-import { FlowerIcon, LogOutIcon, ScrollTextIcon, ServerIcon, UserIcon } from "lucide-react";
-import { Link, Navigate, Outlet, redirect } from "react-router";
+import { FlowerIcon, LogOutIcon, ServerIcon, UserIcon } from "lucide-react";
+import { Navigate, Outlet, redirect } from "react-router";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -42,12 +42,6 @@ export default function ConsoleLayout() {
               {session.origin}
             </span>
             <div className="ml-auto flex items-center gap-1">
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/harness">
-                  <ScrollTextIcon />
-                  Harness
-                </Link>
-              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm">
