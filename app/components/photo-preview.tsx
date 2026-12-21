@@ -2,6 +2,7 @@ import { ImageOffIcon, Loader2Icon, XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Dialog, DialogContent, DialogTitle } from "~/components/ui/dialog";
+import { RelatedFileButtons } from "~/components/related-file-buttons";
 import type { Photo } from "~/lib/iris/types";
 import { errorMessage } from "~/lib/pool";
 import {
@@ -11,7 +12,7 @@ import {
   useAuthedImageUncached,
 } from "~/lib/queries";
 
-/** Full-size view of one photo (opened with `s` on the hovered row). */
+/** Full-size view of one photo (opened with `s` on the hovered row), with its file downloads. */
 export function PhotoPreview({
   photo,
   onOpenChange,
@@ -82,6 +83,8 @@ function PreviewImage({ photo }: { photo: Photo }) {
         >
           <XIcon className="size-5" />
         </DialogPrimitive.Close>
+        {/* After the close button, so that the dialog's initial focus doesn't land on a download. */}
+        <RelatedFileButtons photo={photo} className="absolute top-3 right-15 left-3" />
       </div>
     </>
   );

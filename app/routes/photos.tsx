@@ -19,6 +19,7 @@ import {
 } from "~/components/filters";
 import { PhotoPreview } from "~/components/photo-preview";
 import { PhotoGrid, PhotoList } from "~/components/photo-views";
+import { RelatedFileMenu } from "~/components/related-file-menu";
 import { TagDialog } from "~/components/tag-dialog";
 import { WhitelistDialog } from "~/components/whitelist-dialog";
 import { Alert, AlertDescription, AlertTitle } from "~/components/ui/alert";
@@ -348,6 +349,10 @@ export default function PhotosPage() {
                     </TooltipContent>
                   )}
                 </Tooltip>
+                {/* Downloads are per photo: only offered when exactly one is selected. */}
+                {selectedPhotos.length === 1 && selectedPhotos[0] && (
+                  <RelatedFileMenu key={selectedPhotos[0].id} photo={selectedPhotos[0]} />
+                )}
                 <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                   <XIcon />
                   <span className="hidden sm:inline">Clear</span>

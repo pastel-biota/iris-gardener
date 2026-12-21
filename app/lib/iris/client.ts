@@ -179,6 +179,27 @@ export class IrisClient {
     return response.blob();
   }
 
+  /**
+   * Fetches a related file (original image, RAW, ...) as-is. `fileName` is a key of `photo.files`.
+   * Administrator only: 403 for other users. Files can be tens of MB.
+   */
+  async getRelatedFileBlob(photoId: string, fileName: string, signal?: AbortSignal) {
+    const response = await this.raw(
+      "GET",
+      `/photos/${encodeURIComponent(photoId)}/files/${encodeURIComponent(fileName)}`,
+      { signal },
+    );
+    if (response.ok) return response.blob();
+    let reason = `Failed to download the file (HTTP ${response.status})`;
+    try {
+      const envelope = (await response.json()) as IrisEnvelope<unknown>;
+      if (envelope.status === "error") reason = envelope.reason;
+    } catch {
+      // Not JSON (e.g. an Iris without this endpoint answers 404 with an empty body).
+    }
+    throw new IrisError(response.status, reason);
+  }
+
   // --- tags ---------------------------------------------------------------
 
   getTags() {

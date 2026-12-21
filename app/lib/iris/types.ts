@@ -37,7 +37,15 @@ export interface Photo {
   representative_color: string;
   properties: PhotoProperties;
   file_name_hint?: string | null;
-  files: Record<string, unknown>;
+  /** file name → related file (original image, RAW, ...); download with `getRelatedFileBlob` */
+  files: Record<string, PhotoRelatedFile>;
+}
+
+export type PhotoRelatedFileRole = "Original" | "RAW";
+
+export interface PhotoRelatedFile {
+  file_name: string;
+  role: PhotoRelatedFileRole[];
 }
 
 export interface PhotosPage {
