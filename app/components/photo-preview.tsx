@@ -12,7 +12,7 @@ import {
   useAuthedImageUncached,
 } from "~/lib/queries";
 
-/** Full-size view of one photo (opened with `s` on the hovered row), with its file downloads. */
+/** Full-size view of one photo (opened with Space on the hovered row), with its file downloads. */
 export function PhotoPreview({
   photo,
   onOpenChange,

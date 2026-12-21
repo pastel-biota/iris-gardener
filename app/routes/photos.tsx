@@ -139,21 +139,24 @@ export default function PhotosPage() {
     [visible],
   );
 
-  // Sunsama-style shortcuts. On the pointed-at photo: Space toggles it (shift+Space: range),
-  // S opens the full-size preview (S again or Esc closes it). Global: T / W open the tag /
-  // whitelist dialog for the selection, or for the pointed-at photo when nothing is selected.
+  // Sunsama-style shortcuts. On the pointed-at photo: S toggles it (shift+S: range),
+  // Space opens the full-size preview (Space again or Esc closes it). Global: T / W open the
+  // tag / whitelist dialog for the selection, or for the pointed-at photo when nothing is selected.
   useEffect(() => {
     // Space also "clicks" a focused button on keyup; swallow that when we used the key.
     let swallowSpaceKeyUp = false;
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const key = event.shiftKey ? "" : event.key.toLowerCase();
-      const isS = key === "s";
+      const lower = event.key.toLowerCase();
+      const key = event.shiftKey ? "" : lower;
+      const isSpace = event.key === " " && !event.shiftKey;
+      const isS = lower === "s"; // shift+S is the range toggle
 
       if (previewId !== null) {
-        if (isS) {
+        if (isSpace) {
           event.preventDefault();
+          swallowSpaceKeyUp = true;
           setPreviewId(null);
         }
         return;
@@ -174,17 +177,17 @@ export default function PhotosPage() {
         openDialog(key === "t" ? "tags" : "whitelist", target);
         return;
       }
-      if (event.key !== " " && !isS) return;
+      if (!isSpace && !isS) return;
 
       const id = pointedPhotoId();
       const index = id === undefined ? -1 : visible.findIndex((photo) => photo.id === id);
       if (index < 0) return;
       event.preventDefault(); // Space would scroll the page
       if (event.repeat) return;
-      if (isS) {
+      if (isSpace) {
+        swallowSpaceKeyUp = true;
         setPreviewId(id!);
       } else {
-        swallowSpaceKeyUp = true;
         onToggle(index, { shiftKey: event.shiftKey });
       }
     }
@@ -362,7 +365,7 @@ export default function PhotosPage() {
             </>
           )}
           <span className="text-muted-foreground ml-auto hidden text-xs lg:inline">
-            Hover a photo: <Kbd>Space</Kbd> select · <Kbd>S</Kbd> view large · <Kbd>T</Kbd>{" "}
+            Hover a photo: <Kbd>S</Kbd> select · <Kbd>Space</Kbd> view large · <Kbd>T</Kbd>{" "}
             tags · <Kbd>W</Kbd> whitelist · shift-click for a range
           </span>
         </div>
