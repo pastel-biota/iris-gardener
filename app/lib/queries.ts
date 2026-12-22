@@ -75,6 +75,27 @@ export function useWhitelistIndex() {
   return { ...whitelist, index, entities };
 }
 
+const INDEX_LAG_MS = 5_000;
+let lastPatchedAt = 0;
+let refreshTimer: number | undefined;
+
+/**
+ * Refetches the photo lists for changes made in the background (uploads), but not before Iris'
+ * index has caught up with the metadata written from this console.
+ */
+export function refreshPhotos(queryClient: QueryClient, origin: string) {
+  window.clearTimeout(refreshTimer);
+  const wait = lastPatchedAt + INDEX_LAG_MS - Date.now();
+  if (wait > 0) {
+    refreshTimer = window.setTimeout(() => refreshPhotos(queryClient, origin), wait);
+    return;
+  }
+  void queryClient.invalidateQueries(
+    { queryKey: queryKeys.allPhotos(origin) },
+    { cancelRefetch: false },
+  );
+}
+
 /**
  * Replaces photos in every cached list page with the given (freshly saved) versions.
  *
@@ -82,6 +103,11 @@ export function useWhitelistIndex() {
  * after its file watcher fires, so refetching right after a write could show stale tags.
  */
 export function patchPhotosInCache(queryClient: QueryClient, origin: string, photos: Photo[]) {
+  lastPatchedAt = Date.now();
+  // A refetch that is already running would bring the old versions back.
+  if (queryClient.isFetching({ queryKey: queryKeys.allPhotos(origin) }) > 0) {
+    refreshPhotos(queryClient, origin);
+  }
   const byId = new Map(photos.map((photo) => [photo.id, photo]));
   queryClient.setQueriesData<InfiniteData<PhotosPage>>(
     { queryKey: queryKeys.allPhotos(origin) },

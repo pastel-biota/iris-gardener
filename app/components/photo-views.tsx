@@ -96,6 +96,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 });
 
 function formatShotTime(photo: Photo) {
+  if (photo.shot_datetime == null) return "Unknown date";
   const date = new Date(photo.shot_datetime);
   return Number.isNaN(date.getTime()) ? photo.shot_datetime : dateFormat.format(date);
 }

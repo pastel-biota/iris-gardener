@@ -17,7 +17,7 @@ export interface ImageMeta {
 }
 
 export interface PhotoProperties {
-  machine: string;
+  machine?: string | null;
   lens?: string | null;
   gps_lat_lng?: number[] | null;
   f_number?: number | null;
@@ -33,7 +33,8 @@ export interface Photo {
   original_sha256: string;
   images: Record<string, ImageMeta>;
   tags: TagIdent[];
-  shot_datetime: string;
+  /** `null` when the original image doesn't tell when it was shot */
+  shot_datetime?: string | null;
   representative_color: string;
   properties: PhotoProperties;
   file_name_hint?: string | null;

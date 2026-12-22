@@ -36,6 +36,11 @@ export function normalizeOrigin(input: string): string {
 
 type Query = Record<string, string | number | string[] | undefined | null>;
 
+export interface UploadOptions {
+  onProgress?: (fraction: number) => void;
+  signal?: AbortSignal;
+}
+
 export class IrisClient {
   readonly origin: string;
   private readonly sessionKey: string | null;
@@ -156,6 +161,87 @@ export class IrisClient {
       { signal },
     );
     return photo;
+  }
+
+  /**
+   * Registers a photo. Iris answers once it has decoded the image, and generates the resized
+   * images after that. 409 when it already has the same file.
+   *
+   * Aborting has no effect once the whole photo is sent: Iris is registering it by then.
+   */
+  uploadPhoto(photo: Blob, fileName: string, opts?: UploadOptions) {
+    return this.sendFile("POST", "/photos", photo, fileName, opts);
+  }
+
+  /**
+   * Attaches a RAW file to the photo whose original image has the hash (lowercase hex). It's fine
+   * if the photo has the file already.
+   */
+  attachRaw(originalSha256: string, raw: Blob, fileName: string, opts?: UploadOptions) {
+    return this.sendFile("PUT", `/photos/by-hash/${originalSha256}/file`, raw, fileName, opts);
+  }
+
+  /** Uses XMLHttpRequest because fetch can't report the upload progress. */
+  private sendFile(
+    method: string,
+    path: string,
+    file: Blob,
+    fileName: string,
+    opts: UploadOptions = {},
+  ): Promise<Photo> {
+    const { onProgress, signal } = opts;
+    return new Promise((resolve, reject) => {
+      const canceled = () => new DOMException("The upload was canceled", "AbortError");
+      if (signal?.aborted) return reject(canceled());
+
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, this.url(path));
+      xhr.setRequestHeader("accept", "application/json");
+      if (this.sessionKey) xhr.setRequestHeader("authorization", `Bearer ${this.sessionKey}`);
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+      };
+
+      let sent = false;
+      xhr.upload.onload = () => {
+        sent = true;
+        onProgress?.(1);
+      };
+      const abort = () => {
+        if (!sent) xhr.abort();
+      };
+      signal?.addEventListener("abort", abort);
+      xhr.onloadend = () => signal?.removeEventListener("abort", abort);
+      xhr.onabort = () => reject(canceled());
+      xhr.onerror = () =>
+        reject(new IrisError(null, "The connection to Iris was lost during the upload."));
+      xhr.onload = () => {
+        if (xhr.status === 401 && this.sessionKey) this.onUnauthorized?.();
+        let envelope: IrisEnvelope<{ photo: Photo }> | null = null;
+        try {
+          envelope = JSON.parse(xhr.responseText) as IrisEnvelope<{ photo: Photo }>;
+        } catch {
+          // Not JSON (e.g. a proxy's "request too large" page): use the status-based message.
+        }
+        if (xhr.status >= 200 && xhr.status < 300 && envelope?.status === "okay") {
+          resolve(envelope.response.photo);
+          return;
+        }
+        const reason =
+          envelope?.status === "error"
+            ? envelope.reason
+            : xhr.status === 413
+              ? "The file is too large for Iris"
+              : xhr.status === 404 || xhr.status === 405
+                ? "This Iris version can't receive this kind of file"
+                : `Unexpected response from Iris (HTTP ${xhr.status})`;
+        reject(new IrisError(xhr.status, reason));
+      };
+
+      const form = new FormData();
+      form.append("file", file, fileName);
+      xhr.send(form);
+    });
   }
 
   /** Replaces the photo's metadata. Returns the metadata as saved by Iris. */

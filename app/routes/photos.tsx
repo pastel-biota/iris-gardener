@@ -43,7 +43,9 @@ function isOwnKeyTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   if (target.closest("input, textarea, select")) return true;
-  return target.closest('[role="dialog"], [role="menu"], [role="listbox"]') !== null;
+  return (
+    target.closest('[role="dialog"], [role="menu"], [role="listbox"], [data-own-keys]') !== null
+  );
 }
 
 /** The photo under the pointer (the highlighted one), else the keyboard-focused tile. */
@@ -70,7 +72,8 @@ export default function PhotosPage() {
   const [whitelistFilter, setWhitelistFilter] = useState<WhitelistFilterValue>({ kind: "all" });
   const [view, setView] = useState<View>("list");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const anchor = useRef<number | null>(null);
+  // By ID, not by index: uploads running in the background insert photos.
+  const anchor = useRef<string | null>(null);
   const [dialog, setDialog] = useState<"tags" | "whitelist" | null>(null);
   const [loadingAll, setLoadingAll] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -126,12 +129,13 @@ export default function PhotosPage() {
     (index: number, { shiftKey }: { shiftKey: boolean }) => {
       const photo = visible[index];
       if (!photo) return;
+      const anchorIndex = visible.findIndex((p) => p.id === anchor.current);
       setSelected((current) => {
         const next = new Set(current);
-        if (shiftKey && anchor.current !== null) {
+        if (shiftKey && anchorIndex >= 0) {
           // Shift-click: apply the clicked photo's new state to the whole range.
           const select = !current.has(photo.id);
-          const [from, to] = [anchor.current, index].sort((a, b) => a - b);
+          const [from, to] = [anchorIndex, index].sort((a, b) => a - b);
           for (const p of visible.slice(from, to + 1)) {
             if (select) next.add(p.id);
             else next.delete(p.id);
@@ -143,7 +147,7 @@ export default function PhotosPage() {
         }
         return next;
       });
-      anchor.current = index;
+      anchor.current = photo.id;
     },
     [visible],
   );
