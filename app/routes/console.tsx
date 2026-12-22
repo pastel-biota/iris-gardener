@@ -14,6 +14,7 @@ import {
 } from "~/components/ui/dropdown-menu";
 import { UploadDropTarget, UploadMenu } from "~/components/upload-menu";
 import { UploadPanel } from "~/components/upload-panel";
+import { loadConfig } from "~/lib/config";
 import { camera } from "~/lib/ptp/camera";
 import {
   IrisClientProvider,
@@ -24,7 +25,8 @@ import {
 } from "~/lib/session";
 import { UploadQueueProvider } from "~/lib/uploads";
 
-export function clientLoader() {
+export async function clientLoader() {
+  await loadConfig();
   if (!getSession()) throw redirect("/login");
   return null;
 }
