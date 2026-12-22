@@ -14,21 +14,24 @@ import {
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { loadConfig } from "~/lib/config";
 import { IrisClient, IrisError, normalizeOrigin } from "~/lib/iris/client";
 import { errorMessage } from "~/lib/pool";
 import { getLastLogin, getSession, saveSession } from "~/lib/session";
 
 import type { Route } from "./+types/login";
 
-export function clientLoader() {
+export async function clientLoader() {
+  const { irisOrigin } = await loadConfig();
   if (getSession()) throw redirect("/");
-  return getLastLogin();
+  return { fixedOrigin: irisOrigin, lastLogin: getLastLogin() };
 }
 
 export default function Login({ loaderData }: Route.ComponentProps) {
+  const { fixedOrigin, lastLogin } = loaderData;
   const navigate = useNavigate();
-  const [origin, setOrigin] = useState(loaderData?.origin ?? "");
-  const [username, setUsername] = useState(loaderData?.username ?? "");
+  const [origin, setOrigin] = useState(fixedOrigin ?? lastLogin?.origin ?? "");
+  const [username, setUsername] = useState(lastLogin?.username ?? "");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<{ title: string; body: React.ReactNode } | null>(null);
@@ -103,6 +106,8 @@ export default function Login({ loaderData }: Route.ComponentProps) {
                 placeholder="https://iris.example.com"
                 value={origin}
                 onChange={(e) => setOrigin(e.target.value)}
+                readOnly={fixedOrigin !== null}
+                className="read-only:bg-muted read-only:text-muted-foreground"
                 autoComplete="url"
                 required
               />

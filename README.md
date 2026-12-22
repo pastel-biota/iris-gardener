@@ -6,7 +6,7 @@ A management console for [Iris](https://github.com/pastel-biota/iris): browse th
 - **Bulk tag editing**: select photos (click, shift-click for ranges, or "select all"), then add or remove tags on all of them. Each tag shows how many of the selected photos already have it
 - **Bulk whitelist editing**: the same, for which entities may see the selected photos
 - **Upload**: choose or drop many photos at once, or import them from a camera connected over USB. Uploads run in the background, so you can go on browsing and editing meanwhile
-- Sign in to any Iris instance by its origin URL. The session is kept in `localStorage`
+- Sign in to any Iris instance by its origin URL, or to a fixed one (see [Docker](#docker)). The session is kept in `localStorage`
 
 Built with React Router (SPA mode), shadcn/ui, and TanStack Query.
 
@@ -46,7 +46,15 @@ docker build -t iris-gardener .
 docker run -p 5174:8080 iris-gardener   # http://localhost:5174
 ```
 
-The image serves the static build with nginx on port 8080. It needs no configuration: the Iris origin is entered on the login screen. Add the origin you open the console from to Iris' `cors_origin`. A compose setup that runs Iris and this console together is in [Iris' `examples/`](https://github.com/pastel-biota/iris/tree/main/examples).
+The image serves the static build with nginx on port 8080. By default, the Iris origin is entered on the login screen. To fix it to one Iris, set `IRIS_ORIGIN`; the login screen then shows it but doesn't let it be changed, and sessions for another Iris are signed out:
+
+```sh
+docker run -p 5174:8080 -e IRIS_ORIGIN=https://iris.example.com iris-gardener
+```
+
+This is the origin that the browser connects to, so an address internal to the containers' network doesn't work. Without the image, edit `config.json` next to `index.html` instead.
+
+Add the origin you open the console from to Iris' `cors_origin`. A compose setup that runs Iris and this console together is in [Iris' `examples/`](https://github.com/pastel-biota/iris/tree/main/examples).
 
 ## How uploading talks to Iris
 
