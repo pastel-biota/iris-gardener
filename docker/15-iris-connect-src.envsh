@@ -1,0 +1,9 @@
+#!/bin/sh
+# Sourced by the nginx image's entrypoint before it fills in the templates.
+# The console only talks to Iris, so the CSP's connect-src is limited to IRIS_ORIGIN when it
+# is set. Without it, the user enters any Iris on the login screen, so any origin is allowed.
+if [ -n "${IRIS_ORIGIN}" ]; then
+  export IRIS_CONNECT_SRC="${IRIS_ORIGIN%/}"
+else
+  export IRIS_CONNECT_SRC="https: http:"
+fi

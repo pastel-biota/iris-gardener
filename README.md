@@ -54,6 +54,8 @@ docker run -p 5174:8080 -e IRIS_ORIGIN=https://iris.example.com iris-gardener
 
 This is the origin that the browser connects to, so an address internal to the containers' network doesn't work. Without the image, edit `config.json` next to `index.html` instead.
 
+nginx sends a Content-Security-Policy and other security headers (`docker/security-headers.inc`). With `IRIS_ORIGIN` set, the console can only connect to that Iris; without it, to any origin, since the Iris is entered on the login screen. Serve the console and Iris over HTTPS when they are reachable from other machines: the password and the session token are sent to Iris.
+
 Add the origin you open the console from to Iris' `cors_origin`. A compose setup that runs Iris and this console together is in [Iris' `examples/`](https://github.com/pastel-biota/iris/tree/main/examples).
 
 ## How uploading talks to Iris
